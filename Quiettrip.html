@@ -183,7 +183,20 @@ dialog::backdrop { background: rgb(24 38 27 / .55); }
 .traffic-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px 14px; align-items: start; }
 .traffic-heading label { display: flex; align-items: center; gap: 7px; margin: 0; }
 .traffic-heading select { min-height: 30px; padding-block: 4px; }
-.result-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
+.result-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
+.export-actions { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.event-toggle { display: inline-flex; align-items: center; gap: 7px; font-size: .875rem; font-weight: 650; color: var(--deep); cursor: pointer; }
+.event-toggle input { width: 1rem; min-height: 0; height: 1rem; margin: 0; accent-color: var(--deep); }
+.event-list { display: grid; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0; }
+.event-list li { white-space: normal; line-height: 1.4; }
+.event-name, .event-meta { display: block; }
+.event-name { color: var(--deep); font-weight: 700; }
+.event-meta, .event-sources { color: var(--muted); font-size: .8em; }
+.compare .event-list { margin-top: 9px; font-size: .84rem; }
+.event-sources a { display: inline-block; margin-right: 8px; }
+.dated-events { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; font-size: .94rem; }
+.dated-events h3 { margin: 0; font-size: 1rem; }
+.dated-events .summary-note { margin-top: 7px; }
 .print-summary { display: none; }
 @media print {
   @page { margin: .5in; }
@@ -201,6 +214,8 @@ dialog::backdrop { background: rgb(24 38 27 / .55); }
   .crowd-meter { display: none; }
   .month-button { padding: 0; }
   .holiday-list li { font-size: 8pt; }
+  .compare .event-list { font-size: 8pt; }
+  .event-list li { break-inside: avoid; }
 }
 
   </style>
@@ -254,9 +269,12 @@ dialog::backdrop { background: rgb(24 38 27 / .55); }
         <label>Rooms <select id="rooms"></select></label>
         <label class="month-field" id="sort-field">Order <select id="sort"><option value="calendar">Calendar order</option><option value="cost">Lowest estimate</option><option value="crowd">Quietest first</option></select></label>
       </div>
-      <div class="result-actions" role="group" aria-label="Export results">
-        <button type="button" class="text-button" id="download-csv">Download CSV</button>
-        <button type="button" class="text-button" id="save-pdf">Save as PDF</button>
+      <div class="result-actions">
+        <label class="event-toggle"><input type="checkbox" id="show-events"> Show recurring events</label>
+        <div class="export-actions" role="group" aria-label="Export results">
+          <button type="button" class="text-button" id="download-csv">Download CSV</button>
+          <button type="button" class="text-button" id="save-pdf">Save as PDF</button>
+        </div>
       </div>
       <p class="print-summary" id="print-summary"></p>
       <div id="main-content" aria-live="polite"></div>
@@ -7711,11 +7729,185 @@ window.QuiettripLocalSchools ??= {};
   };
 })();
   </script>
+  <script id="recurring-events-data" type="application/json">
+{
+  "acadia": [
+    {"title": "Bar Harbor July 4th Celebration", "venue": "Downtown Bar Harbor, ME (park gateway)", "category": "Festival", "months": [7], "when": "July 4", "dates": [{"start": "2027-07-04", "end": "2027-07-04"}], "sources": [{"label": "Bar Harbor Chamber of Commerce", "url": "https://www.visitbarharbor.com/july-4th-celebration/"}, {"label": "Local police event information", "url": "https://www.bhmdpoliceme.gov/faq.html"}]}
+  ],
+  "anchorage": [
+    {"title": "Fur Rendezvous", "venue": "Downtown Anchorage and other city venues", "category": "Winter festival", "months": [2, 3], "when": "Late February to early March", "dates": [{"start": "2027-02-25", "end": "2027-03-07"}], "sources": [{"label": "Organizer", "url": "https://furrondy.net/"}, {"label": "Travel Alaska", "url": "https://www.travelalaska.com/anchorage/events/festivals/fur-rondy"}]},
+    {"title": "Iditarod ceremonial start", "venue": "Downtown Anchorage", "category": "Sled dog race", "months": [3], "when": "Early March", "dates": [{"start": "2027-03-06", "end": "2027-03-06"}], "sources": [{"label": "Organizer", "url": "https://iditarod.com/calendar/"}, {"label": "Travel Alaska", "url": "https://www.travelalaska.com/nome/events/sports/iditarod-sled-dog-race"}]}
+  ],
+  "asheville": [
+    {"title": "Christmas at Biltmore", "venue": "Biltmore Estate", "category": "Seasonal program", "months": [11, 12, 1], "when": "Early November through early January", "dates": [{"start": "2026-11-03", "end": "2027-01-10"}], "sources": [{"label": "Biltmore Estate", "url": "https://www.biltmore.com/things-to-do/events/christmas/"}, {"label": "Explore Asheville", "url": "https://www.exploreasheville.com/article/christmas-at-biltmore"}]}
+  ],
+  "atlanta": [
+    {"title": "Dragon Con", "venue": "Downtown Atlanta convention hotels and AmericasMart", "category": "Convention", "months": [8, 9], "when": "Labor Day weekend", "dates": [{"start": "2027-09-02", "end": "2027-09-06"}], "sources": [{"label": "Dragon Con", "url": "https://www.dragoncon.org/"}, {"label": "Dragon Con host hotels", "url": "https://www.dragoncon.org/hotels/"}]}
+  ],
+  "boston": [
+    {"title": "Boston Marathon", "venue": "Hopkinton to Boylston Street, Boston", "category": "Sports", "months": [4], "when": "Mid-April on Patriots’ Day", "dates": [{"start": "2027-04-19", "end": "2027-04-19"}], "sources": [{"label": "Boston Athletic Association", "url": "https://www.baa.org/news/2027-boston-marathon-presented-by-bank-of-america-registration-update/"}, {"label": "Association of International Marathons and Distance Races", "url": "https://aims-worldrunning.org/races/707.html"}]}
+  ],
+  "charleston": [
+    {"title": "Spoleto Festival USA", "venue": "Historic theaters and other Charleston venues", "category": "Festival", "months": [5, 6], "when": "Late May into June", "dates": [{"start": "2027-05-28", "end": "2027-06-13"}], "sources": [{"label": "Spoleto Festival USA", "url": "https://spoletousa.org/wp-content/uploads/2026/08/SFUSA-2026-Season-in-Review.pdf"}, {"label": "Explore Charleston", "url": "https://www.charlestoncvb.com/events/spoleto-festival-2027~28657/"}]}
+  ],
+  "chicago": [
+    {"title": "Lollapalooza", "venue": "Grant Park", "category": "Festival", "months": [7, 8], "when": "Late July or early August", "sources": [{"label": "Festival organizer", "url": "https://www.lollapalooza.com/schedule"}, {"label": "Choose Chicago", "url": "https://www.choosechicago.com/articles/festivals-special-events/lollapalooza/"}]},
+    {"title": "Chicago Marathon", "venue": "Grant Park and citywide course", "category": "Sports", "months": [10], "when": "Early to mid-October", "dates": [{"start": "2027-10-10", "end": "2027-10-10"}], "sources": [{"label": "Chicago Marathon", "url": "https://www.chicagomarathon.com/event-info/event-faqs/"}, {"label": "Bank of America", "url": "https://newsroom.bankofamerica.com/content/newsroom/press-releases/2026/10/champions-rise-and-make-history-at-the-48th-bank-of-america-chic"}]}
+  ],
+  "dallas": [
+    {"title": "State Fair of Texas", "venue": "Fair Park, Dallas", "category": "State fair", "months": [9, 10], "when": "Late September to mid-October", "sources": [{"label": "Organizer", "url": "https://bigtex.com/faq/"}, {"label": "Past editions", "url": "https://bigtex.com/about-us/daily-attendance/"}]},
+    {"title": "Fort Worth Stock Show & Rodeo", "venue": "Will Rogers Memorial Center and Dickies Arena, Fort Worth", "category": "Stock show and rodeo", "months": [1, 2], "when": "Mid-January to early February", "dates": [{"start": "2027-01-15", "end": "2027-02-06"}], "sources": [{"label": "Organizer", "url": "https://www.fwssr.com/p/plan-a-visit/frequently-asked-questions"}, {"label": "Event schedule", "url": "https://www.fwssr.com/events"}]}
+  ],
+  "denali": [
+    {"title": "Denali Winterfest", "venue": "Denali National Park and nearby communities, AK", "category": "Festival", "months": [2], "when": "February", "dates": [{"start": "2027-02-27", "end": "2027-02-28"}], "sources": [{"label": "National Park Service schedule", "url": "https://www.nps.gov/dena/planyourvisit/winterfest.htm"}, {"label": "National Park Service winter activities", "url": "https://www.nps.gov/dena/planyourvisit/winter-activities.htm"}]}
+  ],
+  "denver": [
+    {"title": "National Western Stock Show", "venue": "National Western Complex", "category": "Stock show and rodeo", "months": [1], "when": "January", "dates": [{"start": "2027-01-09", "end": "2027-01-24"}], "sources": [{"label": "Organizer", "url": "https://nationalwestern.com/buy-tickets/"}, {"label": "Full schedule", "url": "https://nationalwestern.com/schedule/"}]}
+  ],
+  "detroit": [
+    {"title": "Detroit Auto Show public days", "venue": "Huntington Place", "category": "Convention", "months": [1], "when": "January", "dates": [{"start": "2027-01-16", "end": "2027-01-24"}], "sources": [{"label": "Detroit Auto Show", "url": "https://detroitautoshow.com/"}, {"label": "Public show hours", "url": "https://detroitautoshow.com/show-floor-map-hours/"}]}
+  ],
+  "fairbanks": [
+    {"title": "World Ice Art Championships", "venue": "Tanana Valley Fairgrounds", "category": "Ice sculpture competition", "months": [2, 3], "when": "Mid-February to early March", "dates": [{"start": "2027-02-15", "end": "2027-03-02"}], "sources": [{"label": "Competition schedule", "url": "https://icealaska.com/artists/"}, {"label": "Visitor information", "url": "https://icealaska.com/visitors/"}]},
+    {"title": "Midnight Sun Festival", "venue": "Downtown Fairbanks", "category": "Street festival", "months": [6], "when": "Around the June solstice", "sources": [{"label": "Organizer", "url": "https://midnightsunfestivalfairbanks.com/"}, {"label": "Downtown Fairbanks", "url": "https://www.downtownfairbanks.com/downtown-event/45th-midnight-sun-festival/"}]}
+  ],
+  "glacier": [
+    {"title": "Under the Big Sky", "venue": "Big Mountain Ranch, Whitefish, MT (Glacier-area gateway)", "category": "Festival", "months": [7], "when": "Mid-July", "dates": [{"start": "2027-07-16", "end": "2027-07-18"}], "sources": [{"label": "Festival organizer", "url": "https://www.underthebigskyfest.com/"}, {"label": "Outriders Present", "url": "https://www.outriderspresent.com/events/whitefish/"}]}
+  ],
+  "grandcanyon": [
+    {"title": "Grand Canyon Star Party", "venue": "Grand Canyon Visitor Center, South Rim", "category": "Seasonal program", "months": [5, 6], "when": "Near the new moon in late May or June", "dates": [{"start": "2027-05-29", "end": "2027-06-05"}], "sources": [{"label": "South Rim co-organizer", "url": "https://tucsonastronomy.org/upcoming-events/grand-canyon-star-party/"}, {"label": "National Park Service event overview", "url": "https://www.nps.gov/grca/planyourvisit/grand-canyon-star-party.htm"}]}
+  ],
+  "haleakala": [
+    {"title": "Makawao Stampede", "venue": "Oskie Rice Event Center, Makawao, HI (Upcountry Maui)", "category": "Sports", "months": [7], "when": "Around July 4", "dates": [{"start": "2027-07-02", "end": "2027-07-04"}], "sources": [{"label": "Maui Rodeo", "url": "https://maui-rodeo.com/"}, {"label": "Hawaiʻi Independence Day program overview", "url": "https://hawaiiamerica250.org/assets/Independence_Day-related_Programs_%28On_and_Around_July_4%2C_2026%29.pdf"}]}
+  ],
+  "hawaiivolcanoes": [
+    {"title": "Merrie Monarch Festival", "venue": "Edith Kanakaʻole Stadium and other Hilo venues (park gateway)", "category": "Festival", "months": [3, 4], "when": "The week after Easter", "dates": [{"start": "2027-03-28", "end": "2027-04-03"}], "sources": [{"label": "Merrie Monarch Festival", "url": "https://www.merriemonarch.com/2027-merrie_monarch_festival/"}, {"label": "Hawaiʻi Tourism Authority guide", "url": "https://agents.gohawaii.com/getattachment/094e9416-f017-4a8b-86f2-c48ed4a1c3f6/Hawaii_Persona_Culture.pdf?lang=en-US"}]}
+  ],
+  "honolulu": [
+    {"title": "Honolulu Festival public days", "venue": "Hawaiʻi Convention Center and Waikīkī", "category": "Cultural festival", "months": [3], "when": "Early March", "dates": [{"start": "2027-03-06", "end": "2027-03-07"}], "sources": [{"label": "Festival schedule", "url": "https://www.honolulufestival.com/en/schedule/"}, {"label": "Go Hawaiʻi", "url": "https://www.gohawaii.com/islands/o%CA%BBahu/events/honolulu-festival"}]},
+    {"title": "Honolulu Marathon Weekend", "venue": "Ala Moana and Waikīkī", "category": "Race", "months": [12], "when": "Mid-December", "dates": [{"start": "2026-12-12", "end": "2026-12-13"}, {"start": "2027-12-11", "end": "2027-12-12"}], "sources": [{"label": "Organizer", "url": "https://www.honolulumarathon.org/key-information/faqs"}, {"label": "Race information", "url": "https://www.honolulumarathon.org/our-events/jal-honolulu-marathon"}]}
+  ],
+  "houston": [
+    {"title": "Houston Livestock Show and Rodeo", "venue": "NRG Park", "category": "Stock show and rodeo", "months": [3], "when": "March", "dates": [{"start": "2027-03-02", "end": "2027-03-21"}], "sources": [{"label": "Organizer", "url": "https://www.rodeohouston.com/the-houston-livestock-show-and-rodeo-announces-2027-dates/"}, {"label": "Venue information", "url": "https://www.rodeohouston.com/plan-your-visit/"}]}
+  ],
+  "kenaifjords": [
+    {"title": "Mount Marathon Race", "venue": "Downtown Seward, AK (park gateway)", "category": "Sports", "months": [7], "when": "July 4", "dates": [{"start": "2027-07-04", "end": "2027-07-04"}], "sources": [{"label": "Mount Marathon Race organizer", "url": "https://mountmarathon.com/"}, {"label": "Seward Chamber of Commerce", "url": "https://www.seward.com/events/4th-of-july/faq/"}]}
+  ],
+  "losangeles": [
+    {"title": "Rose Parade", "venue": "Colorado Boulevard, Pasadena", "category": "Parade", "months": [1], "when": "Around New Year’s Day", "dates": [{"start": "2027-01-01", "end": "2027-01-01"}], "sources": [{"label": "Organizer", "url": "https://tournamentofroses.com/event/rose-parade/"}, {"label": "Visit Pasadena", "url": "https://www.visitpasadena.com/events/annual-events/rose-parade-guide/"}]},
+    {"title": "Los Angeles Marathon", "venue": "Dodger Stadium and city streets", "category": "Race", "months": [3], "when": "March", "dates": [{"start": "2027-03-07", "end": "2027-03-07"}], "sources": [{"label": "Organizer", "url": "https://www.mccourtfoundation.org/event/los-angeles-marathon/"}, {"label": "Race details", "url": "https://www.mccourtfoundation.org/event/los-angeles-marathon/faqs/"}]}
+  ],
+  "maui": [
+    {"title": "Maui Oceanfront Marathon", "venue": "Wailea to Lahaina", "category": "Race", "months": [1], "when": "January", "dates": [{"start": "2027-01-17", "end": "2027-01-17"}], "sources": [{"label": "Organizer schedule", "url": "https://www.mauioceanfrontmarathon.com/2020-event-time-line"}, {"label": "Official registration", "url": "https://raceroster.com/events/2027/82264/maui-oceanfront-marathon"}]},
+    {"title": "Maui Invitational", "venue": "Lahaina Civic Center", "category": "Basketball tournament", "months": [11], "when": "Around Thanksgiving week", "sources": [{"label": "Organizer", "url": "https://www.mauiinvitational.com/"}]}
+  ],
+  "miami": [
+    {"title": "Art Basel Miami Beach", "venue": "Miami Beach Convention Center", "category": "Festival", "months": [12], "when": "Early December", "dates": [{"start": "2026-12-04", "end": "2026-12-06"}], "sources": [{"label": "Art Basel visitor information", "url": "https://www.artbasel.com/miami-beach/at-the-show?lang=en"}, {"label": "Greater Miami and Miami Beach tourism bureau", "url": "https://www.miamiandbeaches.com/events/art-basel"}]},
+    {"title": "Miami Open", "venue": "Hard Rock Stadium, Miami Gardens", "category": "Sports", "months": [3], "when": "Mid- to late March", "dates": [{"start": "2027-03-14", "end": "2027-03-28"}], "sources": [{"label": "Miami Open", "url": "https://www.miamiopen.com/faq/"}, {"label": "Greater Miami and Miami Beach tourism bureau", "url": "https://www.miamiandbeaches.com/events/miami-open-guide"}]}
+  ],
+  "minneapolis": [
+    {"title": "Minnesota State Fair", "venue": "Minnesota State Fairgrounds, Falcon Heights", "category": "Festival", "months": [8, 9], "when": "Late August through Labor Day", "dates": [{"start": "2027-08-26", "end": "2027-09-06"}], "sources": [{"label": "Minnesota State Fair", "url": "https://www.mnstatefair.org/faq/"}, {"label": "Minnesota State Fair Foundation", "url": "https://www.msffoundation.org/important-dates-and-deadlines/"}]}
+  ],
+  "nashville": [
+    {"title": "CMA Fest", "venue": "Downtown Nashville and Nissan Stadium", "category": "Festival", "months": [6], "when": "Early to mid-June", "dates": [{"start": "2027-06-10", "end": "2027-06-13"}], "sources": [{"label": "Country Music Association", "url": "https://cmafest.com/"}, {"label": "Nissan Stadium", "url": "https://nissanstadium.com/event/cma-fest-2027/"}]}
+  ],
+  "neworleans": [
+    {"title": "Mardi Gras Day", "venue": "Parade routes across New Orleans", "category": "Festival", "months": [2, 3], "when": "February or early March", "dates": [{"start": "2027-02-09", "end": "2027-02-09"}], "sources": [{"label": "New Orleans & Company", "url": "https://www.neworleans.com/events/holidays-seasonal/mardi-gras/future-mardi-gras-dates/"}]},
+    {"title": "New Orleans Jazz & Heritage Festival", "venue": "Fair Grounds Race Course", "category": "Festival", "months": [4, 5], "when": "Two long weekends in late April and early May", "dates": [{"start": "2027-04-22", "end": "2027-04-25"}, {"start": "2027-04-29", "end": "2027-05-02"}], "sources": [{"label": "Jazz Fest organizer", "url": "https://www.nojazzfest.com/faq/"}, {"label": "New Orleans Jazz & Heritage Foundation", "url": "https://www.jazzandheritage.org/2027-new-orleans-jazz-heritage-festival-presented-by-shell-artist-lineup-announcement/"}]}
+  ],
+  "niagara": [
+    {"title": "Niagara Falls Blues Festival", "venue": "Old Falls Street, Niagara Falls, NY", "category": "Festival", "months": [9], "when": "September", "sources": [{"label": "Niagara Falls Blues Festival", "url": "https://www.niagarafallsbluesfest.org/"}, {"label": "Destination Niagara USA", "url": "https://www.niagarafallsusa.com/media/press-releases/old-falls-street-usa-heats-up-september-with-free-football-blues-and-oktoberfest-celebrations/"}]},
+    {"title": "Jingle Falls USA", "venue": "Niagara Falls Convention Center and Old Falls Street", "category": "Festival", "months": [12], "when": "Early December", "dates": [{"start": "2026-12-04", "end": "2026-12-06"}], "sources": [{"label": "Destination Niagara USA", "url": "https://www.niagarafallsusa.com/media/press-releases/jingle-falls-usa-returns-to-downtown-niagara-falls-december-4-6/"}]}
+  ],
+  "nyc": [
+    {"title": "US Open Tennis Championships", "venue": "USTA Billie Jean King National Tennis Center, Queens", "category": "Sports", "months": [8, 9], "when": "Late August into September", "sources": [{"label": "USTA tournament calendar", "url": "https://www.usopen.org/en_US/tickets/tickets_faq.html"}, {"label": "WTA tournament listing", "url": "https://www.wtatennis.com/tournaments/905/us-open/2027"}]},
+    {"title": "New York City Marathon", "venue": "Five boroughs, finishing in Central Park", "category": "Sports", "months": [11], "when": "First Sunday in November", "dates": [{"start": "2027-11-07", "end": "2027-11-07"}], "sources": [{"label": "New York Road Runners", "url": "https://prod.nyrr.org/tcsnycmarathon/home"}, {"label": "NYRR Team for Kids", "url": "https://organizations.nyrr.org/sites/organization_sites/6a0cbbfd8a19547bc915/pages/events"}]}
+  ],
+  "olympic": [
+    {"title": "Dungeness Crab Festival", "venue": "Port Angeles Waterfront, WA (north gateway)", "category": "Festival", "months": [10], "when": "October", "dates": [{"start": "2027-10-08", "end": "2027-10-10"}], "sources": [{"label": "Festival organizer", "url": "https://www.crabfestival.org/"}, {"label": "Visit Port Angeles", "url": "https://www.visitportangeles.com/events/the-dungeness-crab-festival-2027"}]}
+  ],
+  "orlando": [
+    {"title": "EPCOT International Festival of the Arts", "venue": "EPCOT, Walt Disney World", "category": "Festival", "months": [1, 2, 3], "when": "Winter into early March", "dates": [{"start": "2027-01-15", "end": "2027-03-01"}], "sources": [{"label": "Walt Disney World", "url": "https://disneyworld.disney.go.com/events-tours/epcot/epcot-international-festival-of-the-arts/"}]},
+    {"title": "EPCOT International Flower & Garden Festival", "venue": "EPCOT, Walt Disney World", "category": "Festival", "months": [3, 4, 5], "when": "Spring, usually March through May", "dates": [{"start": "2027-03-10", "end": "2027-05-31"}], "sources": [{"label": "Walt Disney World spring calendar", "url": "https://disneyworld.disney.go.com/en_CA/events-tours/spring/"}]}
+  ],
+  "philadelphia": [
+    {"title": "Philadelphia Flower Show", "venue": "Pennsylvania Convention Center", "category": "Festival", "months": [3], "when": "Early to mid-March", "dates": [{"start": "2027-03-13", "end": "2027-03-21"}], "sources": [{"label": "Pennsylvania Horticultural Society", "url": "https://phsonline.org/the-flower-show/"}, {"label": "Visit Philadelphia", "url": "https://www.visitphilly.com/things-to-do/events/philadelphia-international-flower-show/"}]}
+  ],
+  "phoenix": [
+    {"title": "WM Phoenix Open", "venue": "TPC Scottsdale", "category": "Golf tournament", "months": [2], "when": "February", "dates": [{"start": "2027-02-08", "end": "2027-02-14"}], "sources": [{"label": "Tournament organizer", "url": "https://wmphoenixopen.com/tournament-fact-sheet/"}, {"label": "PGA Tour", "url": "https://www.pgatour.com/tournaments/2027/wm-phoenix-open/R2027003/overview"}]}
+  ],
+  "rocky": [
+    {"title": "Estes Park Elk Fest", "venue": "Bond Park, Estes Park, CO (park gateway)", "category": "Festival", "months": [10], "when": "Early October", "dates": [{"start": "2027-10-02", "end": "2027-10-03"}], "sources": [{"label": "Town of Estes Park", "url": "https://eventsinestes.com/estes-parks-elk-festival/"}, {"label": "Visit Estes Park event overview", "url": "https://www.visitestespark.com/events-calendar/fall-events/elk-fest/"}]}
+  ],
+  "sandiego": [
+    {"title": "Comic-Con International", "venue": "San Diego Convention Center", "category": "Convention", "months": [7], "when": "Late July", "dates": [{"start": "2027-07-22", "end": "2027-07-25"}], "sources": [{"label": "Organizer", "url": "https://www.comic-con.org/cc/plan-your-visit/"}, {"label": "Convention center", "url": "https://www.visitsandiego.com/calendar/2209293-san-diego-comic-con-cci-2027-comic-con-international"}]},
+    {"title": "Balboa Park December Nights", "venue": "Balboa Park", "category": "Holiday festival", "months": [12], "when": "Early December", "dates": [{"start": "2026-12-04", "end": "2026-12-05"}], "sources": [{"label": "City of San Diego", "url": "https://www.sandiego.gov/december-nights"}, {"label": "Balboa Park", "url": "https://balboapark.org/home/december-nights/"}]}
+  ],
+  "sanfrancisco": [
+    {"title": "Outside Lands", "venue": "Golden Gate Park", "category": "Music festival", "months": [8], "when": "August", "dates": [{"start": "2027-08-06", "end": "2027-08-08"}], "sources": [{"label": "Organizer", "url": "https://sfoutsidelands.com/"}, {"label": "Official announcement", "url": "https://www.youtube.com/watch?v=Y7PeLt8dbHw"}]}
+  ],
+  "sanjuan": [
+    {"title": "Fiestas de la Calle San Sebastián", "venue": "Old San Juan", "category": "Festival", "months": [1], "when": "Mid- to late January", "dates": [{"start": "2027-01-21", "end": "2027-01-24"}], "sources": [{"label": "Discover Puerto Rico", "url": "https://www.discoverpuertorico.com/node/69066"}, {"label": "Municipality of San Juan", "url": "https://fcss.sanjuan.pr/"}]}
+  ],
+  "santafe": [
+    {"title": "International Folk Art Market", "venue": "Santa Fe Railyard Park", "category": "Art market", "months": [7], "when": "July", "dates": [{"start": "2027-07-08", "end": "2027-07-11"}], "sources": [{"label": "Organizer", "url": "https://folkartmarket.org/home"}, {"label": "Santa Fe annual events", "url": "https://santafenm.gov/document_center/document/9757"}]},
+    {"title": "Santa Fe Indian Market", "venue": "Santa Fe Plaza and downtown", "category": "Art market", "months": [8], "when": "August", "dates": [{"start": "2027-08-21", "end": "2027-08-22"}], "sources": [{"label": "Organizer", "url": "https://www.swaia.org/santa-fe-indian-market"}, {"label": "Santa Fe annual events", "url": "https://santafenm.gov/document_center/document/9757"}]}
+  ],
+  "savannah": [
+    {"title": "St. Patrick’s Day Parade", "venue": "Historic Downtown Savannah", "category": "Festival", "months": [3], "when": "March 17 in most years", "dates": [{"start": "2027-03-17", "end": "2027-03-17"}], "sources": [{"label": "Savannah St. Patrick’s Day Parade Committee", "url": "https://savannahsaintpatricksday.com/savannah-saint-patricks-day-parade/"}, {"label": "Visit Savannah", "url": "https://visitsavannah.com/profile/st-patricks-day-parade-committee/10650"}]}
+  ],
+  "seattle": [
+    {"title": "Seafair Weekend Festival", "venue": "Genesee Park and Lake Washington", "category": "Air show and festival", "months": [7, 8], "when": "Late July or early August", "dates": [{"start": "2027-08-06", "end": "2027-08-08"}], "sources": [{"label": "Organizer", "url": "https://www.seafair.org/u-s-navy-blue-angels-announce-return-to-seattle-for-boeing-seafair-air-show-in-2027/"}, {"label": "Festival information", "url": "https://www.seafair.org/seafair-weekend-festival/"}]},
+    {"title": "Bumbershoot", "venue": "Seattle Center", "category": "Arts and music festival", "months": [8, 9], "when": "Around Labor Day weekend", "dates": [{"start": "2027-09-04", "end": "2027-09-05"}], "sources": [{"label": "Organizer", "url": "https://bumbershoot.com/"}]}
+  ],
+  "sedona": [
+    {"title": "Sedona International Film Festival", "venue": "Mary D. Fisher Theatre and other Sedona venues", "category": "Film festival", "months": [2, 3], "when": "Late February into early March", "dates": [{"start": "2027-02-20", "end": "2027-02-28"}], "sources": [{"label": "Organizer", "url": "https://sedonafilmfestival.com/"}, {"label": "Festival information", "url": "https://sedonafilmfestival.com/submit-a-film/"}]}
+  ],
+  "smokies": [
+    {"title": "Gatlinburg Winter Magic", "venue": "Downtown Gatlinburg, TN (park gateway)", "category": "Seasonal display", "months": [11, 12, 1, 2], "when": "November to mid-February", "dates": [{"start": "2026-11-05", "end": "2027-02-15"}], "sources": [{"label": "Visit Gatlinburg", "url": "https://www.gatlinburg.com/event/gatlinburg-winter-magic/26/"}, {"label": "Sevier County event calendar", "url": "https://www.scoc.org/PDF/Countywide_Calendar_2026_v1.pdf"}]}
+  ],
+  "teton": [
+    {"title": "Jackson Hole Fall Arts Festival", "venue": "Galleries and public spaces in Jackson, WY (park gateway)", "category": "Festival", "months": [9], "when": "September", "dates": [{"start": "2027-09-08", "end": "2027-09-19"}], "sources": [{"label": "Jackson Hole Chamber of Commerce", "url": "https://www.jacksonholechamber.com/fall-arts-festival/"}, {"label": "Visit Jackson Hole calendar", "url": "https://visitjacksonhole.com/do/events"}]}
+  ],
+  "traversecity": [
+    {"title": "National Cherry Festival", "venue": "Downtown Traverse City and waterfront", "category": "Festival", "months": [6, 7], "when": "Around the Fourth of July", "dates": [{"start": "2027-07-03", "end": "2027-07-10"}], "sources": [{"label": "National Cherry Festival", "url": "https://www.cherryfestival.org/p/about/media/media-kits"}, {"label": "Traverse City Tourism", "url": "https://www.traversecity.com/event-detail/2027-national-cherry-festival/12338/"}]}
+  ],
+  "upperpeninsula": [
+    {"title": "Upper Peninsula State Fair", "venue": "U.P. State Fairgrounds, Escanaba", "category": "Festival", "months": [8], "when": "Mid-August", "dates": [{"start": "2027-08-16", "end": "2027-08-22"}], "sources": [{"label": "Upper Peninsula State Fair", "url": "https://upstatefair.net/fair-info/"}, {"label": "Upper Peninsula Travel & Recreation Association", "url": "https://www.uptravel.com/listing/up-state-fairgrounds/4508/"}]}
+  ],
+  "vegas": [
+    {"title": "CES", "venue": "Las Vegas Convention Center and Strip venues", "category": "Convention", "months": [1], "when": "Early January", "dates": [{"start": "2027-01-06", "end": "2027-01-09"}, {"start": "2028-01-11", "end": "2028-01-14"}, {"start": "2029-01-09", "end": "2029-01-12"}], "sources": [{"label": "CES future dates", "url": "https://www.ces.tech/about-ces/about-ces/"}, {"label": "CES event schedule", "url": "https://www.ces.tech/plan-your-visit/dates-and-hours/"}]},
+    {"title": "Red Rock Rave junior volleyball qualifiers", "venue": "Las Vegas Convention Center and Mandalay Bay Convention Center", "category": "Sports", "months": [3, 4], "when": "Spring tournament weekends", "dates": [{"start": "2027-03-05", "end": "2027-03-07"}, {"start": "2027-04-16", "end": "2027-04-18"}, {"start": "2027-04-23", "end": "2027-04-25"}], "sources": [{"label": "SCVA tournament schedule", "url": "https://www.scvavolleyball.org/tournaments"}, {"label": "USA Volleyball calendar", "url": "https://usavolleyball.org/events/"}]},
+    {"title": "NAB Show", "venue": "Las Vegas Convention Center", "category": "Convention", "months": [4], "when": "April", "dates": [{"start": "2027-04-03", "end": "2027-04-07"}, {"start": "2028-04-23", "end": "2028-04-26"}, {"start": "2029-04-08", "end": "2029-04-11"}, {"start": "2030-04-07", "end": "2030-04-10"}], "sources": [{"label": "NAB Show future dates", "url": "https://www.nabshow.com/about-us/"}]},
+    {"title": "Google Cloud Next", "venue": "Mandalay Bay Convention Center", "category": "Convention", "months": [4], "when": "Recent Las Vegas editions have been in April", "dates": [{"start": "2027-04-13", "end": "2027-04-15"}], "sources": [{"label": "Google Cloud Next 2027", "url": "https://reg.googlecloudevents.com/flow/googlecloud/next27/vegas/page/faq"}, {"label": "2026 Las Vegas edition", "url": "https://cloud.google.com/blog/topics/google-cloud-next/registration-is-open-for-google-cloud-next"}]},
+    {"title": "EDC Las Vegas", "venue": "Las Vegas Motor Speedway", "category": "Music festival", "months": [5], "when": "May festival weekends", "dates": [{"start": "2027-05-14", "end": "2027-05-16"}, {"start": "2027-05-21", "end": "2027-05-23"}], "sources": [{"label": "EDC festival hours", "url": "https://lasvegas.edc.com/guide/hours-and-info/"}, {"label": "Insomniac announcement", "url": "https://press.insomniac.com/blog/insomniac-announces-12-days-of-edc-2027-dusk-till-dawn-in-las-vegas-may-13-24"}]},
+    {"title": "ICSC Las Vegas", "venue": "Las Vegas Convention Center", "category": "Convention", "months": [5], "when": "May", "dates": [{"start": "2027-05-24", "end": "2027-05-26"}], "sources": [{"label": "ICSC event organizer", "url": "https://www.icsc.com/attend-and-learn/events/details/las-vegas-2027"}, {"label": "2026 program", "url": "https://www.icsc.com/uploads/about/2026LV_PROPTECH_Event_Schedule.pdf"}]},
+    {"title": "DEF CON", "venue": "Las Vegas Convention Center", "category": "Convention", "months": [8], "when": "Early August", "dates": [{"start": "2027-08-05", "end": "2027-08-08"}], "sources": [{"label": "DEF CON organizer calendar", "url": "https://forum.defcon.org/calendar"}, {"label": "DEF CON 35 venue and dates", "url": "https://forum.defcon.org/node/253966"}]},
+    {"title": "SEMA Show", "venue": "Las Vegas Convention Center", "category": "Trade show", "months": [11], "when": "Early November", "dates": [{"start": "2027-11-02", "end": "2027-11-05"}], "sources": [{"label": "SEMA show dates", "url": "https://semashow.com/attendee"}, {"label": "2027 exhibitor dates", "url": "https://semashow.com/sites/default/files/2026-11/27_SS_Exhibitor_Display_Regs.pdf"}]},
+    {"title": "Formula 1 Las Vegas Grand Prix", "venue": "Las Vegas Strip Circuit", "category": "Sports", "months": [11], "when": "November", "dates": [{"start": "2027-11-18", "end": "2027-11-20"}], "sources": [{"label": "Las Vegas race organizer", "url": "https://www.f1lasvegasgp.com/2027-deposits/"}, {"label": "Formula 1 calendar", "url": "https://www.formula1.com/en/racing/2027/las-vegas"}]},
+    {"title": "Wrangler National Finals Rodeo", "venue": "Thomas & Mack Center", "category": "Sports", "months": [12], "when": "Early December", "dates": [{"start": "2026-12-03", "end": "2026-12-12"}], "sources": [{"label": "Official rodeo performance dates", "url": "https://www.nfrexperience.com/performance-times"}]},
+    {"title": "O by Cirque du Soleil", "venue": "Bellagio O Theatre", "category": "Resident show", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "when": "Usually Wednesday–Sunday, with scheduled dark dates", "weekdays": [0, 3, 4, 5, 6], "blackouts": [{"start": "2026-12-02", "end": "2026-12-13"}, {"start": "2027-02-14", "end": "2027-02-14"}, {"start": "2027-04-14", "end": "2027-04-18"}, {"start": "2027-06-23", "end": "2027-06-25"}, {"start": "2027-08-25", "end": "2027-08-29"}, {"start": "2027-10-31", "end": "2027-10-31"}, {"start": "2027-12-01", "end": "2027-12-08"}], "sources": [{"label": "Bellagio show schedule", "url": "https://bellagio.mgmresorts.com/en/entertainment/o-by-cirque-du-soleil.html"}, {"label": "Cirque du Soleil", "url": "https://www.cirquedusoleil.com/o"}]}
+  ],
+  "washingtondc": [
+    {"title": "National Cherry Blossom Festival", "venue": "Tidal Basin and venues across Washington, DC", "category": "Festival", "months": [3, 4], "when": "Late March into April", "dates": [{"start": "2027-03-20", "end": "2027-04-11"}], "sources": [{"label": "National Cherry Blossom Festival", "url": "https://nationalcherryblossomfestival.org/"}, {"label": "Destination DC", "url": "https://washington.org/press/journalist-newsletter/long-lead-inspiration"}]}
+  ],
+  "yellowstone": [
+    {"title": "Yellowstone Rendezvous Race", "venue": "Rendezvous Ski Trails, West Yellowstone, MT (west gateway)", "category": "Sports", "months": [3], "when": "Early March", "dates": [{"start": "2027-03-06", "end": "2027-03-06"}], "sources": [{"label": "Race organizer", "url": "https://www.skirunbikemt.com/yellowstone-rendezvous-race/home"}, {"label": "Destination Yellowstone", "url": "https://destinationyellowstone.com/places/rendezvous-ski-race/"}]}
+  ],
+  "yosemite": [
+    {"title": "Yosemite Facelift", "venue": "Yosemite National Park and Yosemite Valley Auditorium", "category": "Volunteer event", "months": [9], "when": "Late September", "sources": [{"label": "Yosemite Climbing Association", "url": "https://www.yosemiteclimbing.org/facelift"}, {"label": "National Environmental Education Foundation", "url": "https://www.neefusa.org/npld/yosemite-national-park/yosemite-facelift-6"}]}
+  ],
+  "zion": [
+    {"title": "Zion Canyon Music Festival", "venue": "Bit & Spur Backyard, Springdale, UT (park gateway)", "category": "Festival", "months": [9], "when": "Late September", "dates": [{"start": "2027-09-24", "end": "2027-09-25"}], "sources": [{"label": "Festival organizer", "url": "https://zioncanyonmusicfestival.com/"}, {"label": "Bit & Spur venue calendar", "url": "https://www.bitandspur.com/events-1"}]}
+  ]
+}
+  </script>
   <script>
 "use strict";
 
 const data = window.SeasonData;
 const catalogue = window.TripCatalogue;
+const recurringEvents = JSON.parse(document.getElementById("recurring-events-data").textContent);
 const airports = data.airports;
 const holidays = window.QuiettripHolidays;
 const dotSource = "https://www.transportation.gov/policy/aviation-policy/air-fare-information-consumers";
@@ -7747,7 +7939,7 @@ const empireRailGroups = [
   { city: "Buffalo", codes: ["BUF"], stations: "Depew or Exchange Street" }
 ];
 
-const state = { origins: ["ORD", "MDW"], dest: "vegas", view: "months", option: "all", nights: 3, travelers: 1, rooms: 1, sort: "calendar", date: "", groundAirport: "" };
+const state = { origins: ["ORD", "MDW"], dest: "vegas", view: "months", option: "all", nights: 3, travelers: 1, rooms: 1, sort: "calendar", date: "", groundAirport: "", showEvents: false };
 const live = { config: undefined, key: "", result: null, request: null, expiry: 0 };
 const el = Object.fromEntries([
   "origin", "origin-options", "origins", "destination", "destination-options", "result-title", "result-route",
@@ -7830,6 +8022,71 @@ function monthHolidays(index) {
   const { start, end } = monthHolidayWindow(index);
   const items = holidayItems(holidayEvents(start, end), start, end);
   return items ? '<ul class="holiday-list" aria-label="Holiday periods in ' + html(months[index] + " " + start.slice(0, 4)) + '">' + items + "</ul>" : "";
+}
+
+function hasAnnouncedEdition(dates, day) {
+  const year = day.slice(0, 4);
+  const month = day.slice(5, 7);
+  return dates.some(date => {
+    const firstYear = date.start.slice(0, 4);
+    const lastYear = date.end.slice(0, 4);
+    if (firstYear === lastYear) return year === firstYear;
+    return (year === firstYear && month >= date.start.slice(5, 7)) ||
+      (year === lastYear && month <= date.end.slice(5, 7));
+  });
+}
+
+function recurringEventsFor(start, end) {
+  const matches = [];
+  for (const event of recurringEvents[state.dest] ?? []) {
+    const dates = event.dates ?? [];
+    const announced = dates.filter(date => date.start <= end && date.end >= start);
+    if (announced.length) {
+      matches.push(...announced.map(date => ({ event, date })));
+      continue;
+    }
+    for (let day = start; day <= end; day = plusDays(day, 1)) {
+      if (!event.months.includes(monthIndex(day) + 1)) continue;
+      if (hasAnnouncedEdition(dates, day)) continue;
+      if (event.weekdays && !event.weekdays.includes(new Date(day).getUTCDay())) continue;
+      if (event.blackouts?.some(date => date.start <= day && date.end >= day)) continue;
+      matches.push({ event, date: null });
+      break;
+    }
+  }
+  return matches.sort((a, b) => (a.date?.start ?? "9999").localeCompare(b.date?.start ?? "9999") ||
+    a.event.title.localeCompare(b.event.title));
+}
+
+function eventTiming(event, date) {
+  if (!date) return "Usual timing · " + event.when;
+  const range = date.start.slice(0, 4) === date.end.slice(0, 4) ?
+    shortDate.formatRange(new Date(date.start), new Date(date.end)) + ", " + date.start.slice(0, 4) :
+    prettyDate(date.start) + " to " + prettyDate(date.end);
+  return "Announced · " + range;
+}
+
+function eventList(matches) {
+  if (!matches.length) return "";
+  return '<ul class="event-list" aria-label="Recurring events">' + matches.map(({ event, date }) =>
+    '<li><span class="event-name">' + html(event.title) + '</span><span class="event-meta">' +
+    html([event.venue, event.category, eventTiming(event, date)].join(" · ")) +
+    '</span><span class="event-sources">' + event.sources.map(source => link(source.label, source.url)).join(" ") + '</span></li>'
+  ).join("") + '</ul>';
+}
+
+function monthEvents(index) {
+  if (!state.showEvents) return "";
+  const { start, end } = monthHolidayWindow(index);
+  return eventList(recurringEventsFor(start, end));
+}
+
+function dateEvents(dates) {
+  if (!state.showEvents) return "";
+  const matches = recurringEventsFor(dates.depart, dates.return);
+  const contents = eventList(matches) || '<p class="summary-note">No researched events match these dates.</p>';
+  return '<section class="dated-events" aria-labelledby="dated-events-title"><h3 id="dated-events-title">Recurring events</h3>' +
+    contents + (matches.some(match => !match.date) ? '<p class="summary-note">Usual timing shows what may occur around your dates. Check the organizer for its schedule.</p>' : "") + '</section>';
 }
 
 function choices() {
@@ -7971,12 +8228,13 @@ function monthTable() {
     const route = row.option && row.fare !== null && state.option === "all" ? '<small class="route-code">' + html(optionLabel(row.option)) + "</small>" : "";
     const transport = lodgingOnly ? "" : '<td>' + tag + displayPrice(row.fare, "Fare history unavailable") + route + '</td>';
     const total = lodgingOnly ? "" : '<td>' + displayPrice(row.total, "Incomplete cost estimate") + '</td>';
-    return '<tr><td><button type="button" class="month-button" data-month="' + row.month + '" title="Compare exact dates in ' + months[row.month] + '">' + months[row.month] + '</button>' + monthHolidays(row.month) + '</td><td>' + seasonPill(row.crowd) + '</td>' + transport + '<td>' + displayPrice(row.lodging, "Lodging history unavailable") + '</td>' + total + '</tr>';
+    return '<tr><td><button type="button" class="month-button" data-month="' + row.month + '" title="Compare exact dates in ' + months[row.month] + '">' + months[row.month] + '</button>' + monthHolidays(row.month) + monthEvents(row.month) + '</td><td>' + seasonPill(row.crowd) + '</td>' + transport + '<td>' + displayPrice(row.lodging, "Lodging history unavailable") + '</td>' + total + '</tr>';
   }).join("");
   const transportLabel = state.option === "all" ? "Transport" : rows.some(row => row.option?.kind === "Train") ? "Train" : "Flight";
   const transportHeader = lodgingOnly ? "" : '<th scope="col">' + transportLabel + '</th>';
   const totalHeader = lodgingOnly ? "" : '<th scope="col">Est. total</th>';
-  return coverage(rows) + '<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">Month <small class="month-subtitle">& holidays</small></th><th scope="col">Crowds</th>' +
+  const calendarLabel = state.showEvents ? "&amp; holidays and events" : "&amp; holidays";
+  return coverage(rows) + '<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">Month <small class="month-subtitle">' + calendarLabel + '</small></th><th scope="col">Crowds</th>' +
     transportHeader + '<th scope="col">Lodging</th>' + totalHeader + '</tr></thead><tbody>' + monthRows +
     "</tbody></table></div><p class=\"summary-note\">Holiday dates show the next occurrence of each month. School dates marked local come from representative calendars.</p>" + benchmarkNote();
 }
@@ -8196,6 +8454,7 @@ function datedView() {
   return coverage([baseline]) + '<div class="date-fields"><label>Depart / check in<input type="date" id="depart-date" min="' + today() + '" value="' + dates.depart + '"></label><label>Return / check out<input type="date" aria-label="Return date, set using nights" value="' + dates.return + '" readonly></label></div>' +
     '<div class="date-summary">' + (crowds.length ? crowds.map(seasonPill).join(" ") : seasonPill(null)) + '<span class="summary-note">Historical crowd pattern</span></div>' +
     (holidayItemsOnTrip ? '<ul class="holiday-list date-holidays" aria-label="Holiday periods on your dates">' + holidayItemsOnTrip + '</ul>' : "") +
+    dateEvents(dates) +
     liveControls(query, flight, lodging) +
     '<div class="quote-grid' + (lodgingOnly ? " single-quote" : "") + '">' + transportCard +
     '<article class="quote-card"><h3>Lodging</h3>' +
@@ -8225,6 +8484,13 @@ function csvPrice(amount, offer) {
   return [amount.toFixed(2), status];
 }
 
+function csvEvents(start, end) {
+  if (!state.showEvents) return [];
+  return [recurringEventsFor(start, end).map(({ event, date }) =>
+    [event.title, event.venue, event.category, eventTiming(event, date)].join(" · ")
+  ).join(" | ")];
+}
+
 function transportSetting() {
   return el.transport.selectedOptions[0].textContent;
 }
@@ -8236,20 +8502,21 @@ function downloadResults() {
   const headers = ["Destination", "Home airports", "Transport setting", "Nights", "Travelers", "Rooms",
     ...(exactDates ? ["Depart / check in", "Return / check out"] : ["Month", "Holiday calendar year"]), "Historical crowd season",
     ...(lodgingOnly ? [] : ["Route", "Transport price (USD)", "Transport price basis"]),
-    "Lodging price (USD)", "Lodging price basis", ...(lodgingOnly ? [] : ["Total (USD)"]), "Holidays and school breaks"];
+    "Lodging price (USD)", "Lodging price basis", ...(lodgingOnly ? [] : ["Total (USD)"]), "Holidays and school breaks",
+    ...(state.showEvents ? ["Recurring events"] : [])];
   let rows;
   if (exactDates) {
     const { dates, baseline, flight, lodging, lodgingPrice, transportPrice, total, crowds, events } = datedResult();
     const route = flight ? flight.origin + " to " + flight.destination : optionLabel(baseline.option);
     rows = [[...settings, dates.depart, dates.return, csvCrowds(crowds),
       ...(lodgingOnly ? [] : [route, ...csvPrice(transportPrice, flight)]), ...csvPrice(lodgingPrice, lodging),
-      ...(lodgingOnly ? [] : [total?.toFixed(2)]), csvHolidays(events)]];
+      ...(lodgingOnly ? [] : [total?.toFixed(2)]), csvHolidays(events), ...csvEvents(dates.depart, dates.return)]];
   } else {
     rows = monthlyResults().map(row => {
       const { start, end } = monthHolidayWindow(row.month);
       return [...settings, months[row.month], start.slice(0, 4), csvCrowds([row.crowd]),
         ...(lodgingOnly ? [] : [optionLabel(row.option), ...csvPrice(row.fare)]), ...csvPrice(row.lodging),
-        ...(lodgingOnly ? [] : [row.total?.toFixed(2)]), csvHolidays(holidayEvents(start, end), start, end)];
+        ...(lodgingOnly ? [] : [row.total?.toFixed(2)]), csvHolidays(holidayEvents(start, end), start, end), ...csvEvents(start, end)];
     });
   }
   const csv = [headers, ...rows].map(row => row.map(value => '"' + String(value ?? "").replaceAll('"', '""') + '"').join(",")).join("\r\n");
@@ -8500,6 +8767,7 @@ document.addEventListener("change", event => {
   const { id, value } = event.target;
   if (id === "transport") state.option = value;
   else if (id === "sort") state.sort = value;
+  else if (id === "show-events") state.showEvents = event.target.checked;
   else if (id === "nights" || id === "rooms" || id === "travelers") state[id] = Number(value);
   else if (id === "depart-date") {
     if (!event.target.validity.valid || !value) {
