@@ -183,6 +183,25 @@ dialog::backdrop { background: rgb(24 38 27 / .55); }
 .traffic-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px 14px; align-items: start; }
 .traffic-heading label { display: flex; align-items: center; gap: 7px; margin: 0; }
 .traffic-heading select { min-height: 30px; padding-block: 4px; }
+.result-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
+.print-summary { display: none; }
+@media print {
+  @page { margin: .5in; }
+  body { background: white; color: black; }
+  .top, .intro, .search-grid, footer, .segmented, .fields, .result-actions, .date-fields, .live-controls, dialog { display: none !important; }
+  .shell { width: auto; }
+  .planner { border: 0; padding: 0; }
+  .planner-top, .print-summary { break-after: avoid; }
+  .print-summary { display: block; margin: 8px 0 14px; font-size: 10pt; }
+  .table-wrap { overflow: visible; }
+  .compare { white-space: normal; }
+  .compare tr, .quote-card, .traffic-box { break-inside: avoid; }
+  .compare td, .compare th { padding: 6px; font-size: 9pt; }
+  .compare .season { font-size: 9pt; }
+  .crowd-meter { display: none; }
+  .month-button { padding: 0; }
+  .holiday-list li { font-size: 8pt; }
+}
 
   </style>
 </head>
@@ -235,6 +254,11 @@ dialog::backdrop { background: rgb(24 38 27 / .55); }
         <label>Rooms <select id="rooms"></select></label>
         <label class="month-field" id="sort-field">Order <select id="sort"><option value="calendar">Calendar order</option><option value="cost">Lowest estimate</option><option value="crowd">Quietest first</option></select></label>
       </div>
+      <div class="result-actions" role="group" aria-label="Export results">
+        <button type="button" class="text-button" id="download-csv">Download CSV</button>
+        <button type="button" class="text-button" id="save-pdf">Save as PDF</button>
+      </div>
+      <p class="print-summary" id="print-summary"></p>
       <div id="main-content" aria-live="polite"></div>
     </section>
     <footer><span>Quiettrip · U.S. trip planner</span><div class="link-set">
@@ -7728,7 +7752,7 @@ const live = { config: undefined, key: "", result: null, request: null, expiry: 
 const el = Object.fromEntries([
   "origin", "origin-options", "origins", "destination", "destination-options", "result-title", "result-route",
   "mode-label", "main-content", "transport", "nights", "travelers", "rooms", "sort", "sort-field",
-  "sources-dialog", "source-content", "offline-download"
+  "sources-dialog", "source-content", "offline-download", "print-summary"
 ].map(id => [id, document.getElementById(id)]));
 
 function html(value) {
@@ -7796,9 +7820,14 @@ function holidayItems(events, start = "", end = "9999-12-31") {
   }).join("");
 }
 
-function monthHolidays(index) {
+function monthHolidayWindow(index) {
   const start = monthStart(index).slice(0, 7) + "-01";
   const end = new Date(Date.UTC(Number(start.slice(0, 4)), index + 1, 0)).toISOString().slice(0, 10);
+  return { start, end };
+}
+
+function monthHolidays(index) {
+  const { start, end } = monthHolidayWindow(index);
   const items = holidayItems(holidayEvents(start, end), start, end);
   return items ? '<ul class="holiday-list" aria-label="Holiday periods in ' + html(months[index] + " " + start.slice(0, 4)) + '">' + items + "</ul>" : "";
 }
@@ -7820,7 +7849,7 @@ function choices() {
   const rail = origins.filter(group => group !== target && group.codes.some(code => state.origins.includes(code)))
     .map(group => ({
       id: "rail-" + group.codes[0] + "-" + target.codes[0], kind: "Train", group, target,
-      series: group.city === "Boston" && city === "New York" ? data.rail : undefined
+      series: group.city === "Boston" && target.city === "New York" ? data.rail : undefined
     }));
   return [...flights, ...rail];
 }
@@ -7876,13 +7905,13 @@ function seasonPill(entry) {
   return '<span class="season ' + entry.rank + '" aria-label="' + en + ' season"><span lang="zh">' + han + '</span><small>' + en + '</small></span>';
 }
 
-function dateCrowds(date, nights) {
+function dateCrowdEntries(date, nights) {
   const ranks = new Map();
   for (let offset = 0; offset <= nights; offset++) {
     const item = crowdFor(monthIndex(plusDays(date, offset)));
     if (item?.rank) ranks.set(item.rank, item);
   }
-  return ranks.size ? [...ranks.values()].map(seasonPill).join(" ") : seasonPill(null);
+  return [...ranks.values()];
 }
 
 function lodgingAt(month, date) {
@@ -7927,11 +7956,16 @@ function coverage(rows) {
   return notices.length ? '<div class="coverage">' + notices.map(note => '<strong>' + html(note) + '</strong>').join("") + '</div>' : "";
 }
 
-function monthTable() {
-  const lodgingOnly = state.option === "lodging";
+function monthlyResults() {
   const rows = months.map((_, index) => history(index));
   if (state.sort === "cost") rows.sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity));
   if (state.sort === "crowd") rows.sort((a, b) => (a.crowd?.value ?? Infinity) - (b.crowd?.value ?? Infinity));
+  return rows;
+}
+
+function monthTable() {
+  const lodgingOnly = state.option === "lodging";
+  const rows = monthlyResults();
   const monthRows = rows.map(row => {
     const tag = row.option?.kind === "Flight" && row.fare !== null ? '<span class="quarter-label">Q' + (Math.floor(row.month / 3) + 1) + '</span>' : "";
     const route = row.option && row.fare !== null && state.option === "all" ? '<small class="route-code">' + html(optionLabel(row.option)) + "</small>" : "";
@@ -8125,16 +8159,26 @@ async function checkLivePrices() {
   if (document.activeElement === document.body) document.getElementById("check-live")?.focus({ preventScroll: true });
 }
 
-function datedView() {
+function datedResult() {
   const dates = { depart: state.date, return: plusDays(state.date, state.nights) };
   const baseline = history(monthIndex(dates.depart), dates.depart);
   const options = selectedOptions();
-  const lodgingOnly = state.option === "lodging";
-  const railOnly = options.length > 0 && options.every(option => option.kind === "Train");
   const query = liveQuery(dates, baseline, options);
   resetLive(JSON.stringify(query.body));
   const flight = currentOffer(live.result?.flight);
   const lodging = currentOffer(live.result?.lodging);
+  const lodgingPrice = lodging ? lodging.amountCents / 100 : baseline.lodging;
+  const transportPrice = flight ? flight.amountCents / 100 : baseline.fare;
+  const total = transportPrice === null || lodgingPrice === null ? null : transportPrice + lodgingPrice;
+  const crowds = dateCrowdEntries(dates.depart, state.nights);
+  const events = holidayEvents(dates.depart, dates.return);
+  return { dates, baseline, options, query, flight, lodging, lodgingPrice, transportPrice, total, crowds, events };
+}
+
+function datedView() {
+  const { dates, baseline, options, query, flight, lodging, total, crowds, events } = datedResult();
+  const lodgingOnly = state.option === "lodging";
+  const railOnly = options.length > 0 && options.every(option => option.kind === "Train");
   const title = flight ? "Flight · " + flight.origin + " to " + flight.destination : railOnly ? "Train" : "Transport";
   const actualFlightResult = options.some(item => item.kind === "Flight") ? live.result?.flight : null;
   const lodgingLocation = data[state.dest]?.lodging?.location;
@@ -8142,10 +8186,7 @@ function datedView() {
   const benchmarkTown = destination().kind === "National park" && /, [A-Z]{2}$/.test(lodgingLocation ?? "") ? [lodgingLocation] : [];
   const towns = [...new Set([query.body.town, ...places, ...benchmarkTown])];
   const stayLinks = towns.map(town => '<div class="option-item"><strong>' + html(town) + '</strong><div class="link-set">' + hotelLinks(town, dates) + '</div></div>').join("");
-  const holidayItemsOnTrip = holidayItems(holidayEvents(dates.depart, dates.return));
-  const lodgingPrice = lodging ? lodging.amountCents / 100 : baseline.lodging;
-  const transportPrice = flight ? flight.amountCents / 100 : baseline.fare;
-  const total = transportPrice === null || lodgingPrice === null ? null : transportPrice + lodgingPrice;
+  const holidayItemsOnTrip = holidayItems(events);
   const liveComponents = Number(Boolean(flight)) + Number(Boolean(lodging));
   const totalTitle = liveComponents === 2 ? "Live total" : "Est. total";
   const totalPrice = total !== null && liveComponents ? exactCurrency.format(total) : displayPrice(total, "Incomplete cost estimate");
@@ -8153,7 +8194,7 @@ function datedView() {
     quoteDisplay(flight, actualFlightResult, baseline.fare, optionLabel(baseline.option)) +
     pricedLinks(dates, railOnly ? options[0] : null) + '</article>';
   return coverage([baseline]) + '<div class="date-fields"><label>Depart / check in<input type="date" id="depart-date" min="' + today() + '" value="' + dates.depart + '"></label><label>Return / check out<input type="date" aria-label="Return date, set using nights" value="' + dates.return + '" readonly></label></div>' +
-    '<div class="date-summary">' + dateCrowds(dates.depart, state.nights) + '<span class="summary-note">Historical crowd pattern</span></div>' +
+    '<div class="date-summary">' + (crowds.length ? crowds.map(seasonPill).join(" ") : seasonPill(null)) + '<span class="summary-note">Historical crowd pattern</span></div>' +
     (holidayItemsOnTrip ? '<ul class="holiday-list date-holidays" aria-label="Holiday periods on your dates">' + holidayItemsOnTrip + '</ul>' : "") +
     liveControls(query, flight, lodging) +
     '<div class="quote-grid' + (lodgingOnly ? " single-quote" : "") + '">' + transportCard +
@@ -8163,6 +8204,63 @@ function datedView() {
     '<div class="option-list">' + stayLinks + '</div></article></div>' +
     (lodgingOnly ? "" : '<div class="date-summary"><span>' + totalTitle + ' ' + totalPrice + '</span></div>') +
     benchmarkNote() + trafficCard(dates);
+}
+
+function csvCrowds(entries) {
+  return entries.filter(entry => entry?.rank).map(entry => seasons[entry.rank].join(" ")).join(" | ") || "Unavailable";
+}
+
+function csvHolidays(events, start = "", end = "9999-12-31") {
+  return events.map(item => {
+    const label = item.label + (item.kind === "local-school" ? " (local)" : item.kind === "school-break" ? " (varies)" : "");
+    const first = item.start < start ? start : item.start;
+    const last = item.end > end ? end : item.end;
+    return label + " " + first + (first === last ? "" : " to " + last);
+  }).join(" | ");
+}
+
+function csvPrice(amount, offer) {
+  if (amount === null) return ["", "Unavailable"];
+  const status = offer ? (offer.status === "cross-checked" ? "Live, cross-checked" : "Live, rechecked") : "Historical estimate";
+  return [amount.toFixed(2), status];
+}
+
+function transportSetting() {
+  return el.transport.selectedOptions[0].textContent;
+}
+
+function downloadResults() {
+  const lodgingOnly = state.option === "lodging";
+  const exactDates = state.view === "dates";
+  const settings = [destination().name, state.origins.join(" / "), transportSetting(), state.nights, state.travelers, state.rooms];
+  const headers = ["Destination", "Home airports", "Transport setting", "Nights", "Travelers", "Rooms",
+    ...(exactDates ? ["Depart / check in", "Return / check out"] : ["Month", "Holiday calendar year"]), "Historical crowd season",
+    ...(lodgingOnly ? [] : ["Route", "Transport price (USD)", "Transport price basis"]),
+    "Lodging price (USD)", "Lodging price basis", ...(lodgingOnly ? [] : ["Total (USD)"]), "Holidays and school breaks"];
+  let rows;
+  if (exactDates) {
+    const { dates, baseline, flight, lodging, lodgingPrice, transportPrice, total, crowds, events } = datedResult();
+    const route = flight ? flight.origin + " to " + flight.destination : optionLabel(baseline.option);
+    rows = [[...settings, dates.depart, dates.return, csvCrowds(crowds),
+      ...(lodgingOnly ? [] : [route, ...csvPrice(transportPrice, flight)]), ...csvPrice(lodgingPrice, lodging),
+      ...(lodgingOnly ? [] : [total?.toFixed(2)]), csvHolidays(events)]];
+  } else {
+    rows = monthlyResults().map(row => {
+      const { start, end } = monthHolidayWindow(row.month);
+      return [...settings, months[row.month], start.slice(0, 4), csvCrowds([row.crowd]),
+        ...(lodgingOnly ? [] : [optionLabel(row.option), ...csvPrice(row.fare)]), ...csvPrice(row.lodging),
+        ...(lodgingOnly ? [] : [row.total?.toFixed(2)]), csvHolidays(holidayEvents(start, end), start, end)];
+    });
+  }
+  const csv = [headers, ...rows].map(row => row.map(value => '"' + String(value ?? "").replaceAll('"', '""') + '"').join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\ufeff", csv, "\r\n"], { type: "text/csv;charset=utf-8" }));
+  const download = document.createElement("a");
+  download.href = url;
+  download.download = "quiettrip-" + state.dest + "-" + (exactDates ? state.date : "monthly") + ".csv";
+  document.body.append(download);
+  download.click();
+  download.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function sourceLinks(sources) {
@@ -8241,6 +8339,10 @@ function update() {
   el["result-title"].textContent = destination().name;
   el["result-route"].textContent = [destination().kind, destination().state].join(" · ");
   el["mode-label"].textContent = state.view === "months" ? "Historical comparison" : "Dated comparison";
+  const dateRange = state.view === "dates" ? [prettyDate(state.date), prettyDate(plusDays(state.date, state.nights))].join(" to ") : "Month-by-month";
+  const quantities = [[state.nights, "night"], [state.travelers, "traveler"], [state.rooms, "room"]]
+    .map(([count, label]) => count + " " + label + (count === 1 ? "" : "s"));
+  el["print-summary"].textContent = [dateRange, state.origins.join(" / "), transportSetting(), ...quantities].filter(Boolean).join(" · ");
   document.querySelectorAll("[data-view]").forEach(node => node.setAttribute("aria-pressed", String(node.dataset.view === state.view)));
   el["sort-field"].hidden = state.view === "dates";
   if (state.view === "months") resetLive();
@@ -8390,6 +8492,8 @@ document.addEventListener("click", event => {
   }
   if (button.id === "open-sources" || button.id === "footer-sources") showSources();
   if (button.id === "check-live") checkLivePrices();
+  if (button.id === "download-csv") downloadResults();
+  if (button.id === "save-pdf") window.print();
 });
 
 document.addEventListener("change", event => {
