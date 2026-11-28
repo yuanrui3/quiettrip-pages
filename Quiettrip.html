@@ -197,11 +197,26 @@ dialog::backdrop { background: rgb(24 38 27 / .55); }
 .dated-events { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; font-size: .94rem; }
 .dated-events h3 { margin: 0; font-size: 1rem; }
 .dated-events .summary-note { margin-top: 7px; }
+.planning-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
+.recommend-button { background: var(--deep); border: 1px solid var(--deep); border-radius: 7px; padding: 6px 10px; color: white; font-size: .875rem; font-weight: 700; }
+.recommendation { border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; margin-bottom: 14px; background: var(--page); }
+.recommend-preferences { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; }
+.recommend-preferences label { color: var(--muted); font-size: .875rem; font-weight: 650; }
+.recommend-preferences select { width: auto; max-width: 100%; min-height: 32px; padding-block: 5px; font-size: .875rem; }
+.recommendation h3 { margin: 0; font-size: 1.12rem; }
+.recommendation p { margin: 5px 0; }
+.recommendation .event-list { font-size: .875rem; }
+.recommendation .season { font-size: .82rem; }
+.recommend-factors { display: grid; grid-template-columns: max-content 1fr; align-items: baseline; gap: 5px 12px; margin: 12px 0; font-size: .9rem; }
+.recommend-factors dt { font-weight: 700; }
+.recommend-factors dd { margin: 0; min-width: 0; }
+.recommendation summary { cursor: pointer; color: var(--deep); font-size: .875rem; font-weight: 650; }
+.recommendation details { margin-top: 8px; }
 .print-summary { display: none; }
 @media print {
   @page { margin: .5in; }
   body { background: white; color: black; }
-  .top, .intro, .search-grid, footer, .segmented, .fields, .result-actions, .date-fields, .live-controls, dialog { display: none !important; }
+  .top, .intro, .search-grid, footer, .segmented, .fields, .result-actions, .date-fields, .live-controls, .recommend-preferences, .recommendation .text-button, dialog { display: none !important; }
   .shell { width: auto; }
   .planner { border: 0; padding: 0; }
   .planner-top, .print-summary { break-after: avoid; }
@@ -270,13 +285,27 @@ dialog::backdrop { background: rgb(24 38 27 / .55); }
         <label class="month-field" id="sort-field">Order <select id="sort"><option value="calendar">Calendar order</option><option value="cost">Lowest estimate</option><option value="crowd">Quietest first</option></select></label>
       </div>
       <div class="result-actions">
-        <label class="event-toggle"><input type="checkbox" id="show-events"> Show recurring events</label>
+        <div class="planning-actions">
+          <button type="button" class="recommend-button" id="recommend-week" aria-expanded="false" aria-controls="recommendation">Recommend a week</button>
+          <label class="event-toggle"><input type="checkbox" id="show-events"> Show recurring events</label>
+        </div>
         <div class="export-actions" role="group" aria-label="Export results">
           <button type="button" class="text-button" id="download-csv">Download CSV</button>
           <button type="button" class="text-button" id="save-pdf">Save as PDF</button>
         </div>
       </div>
       <p class="print-summary" id="print-summary"></p>
+      <section class="recommendation" id="recommendation" aria-label="Recommended week" hidden>
+        <div class="recommend-preferences">
+          <label for="event-preference">Event preference</label>
+          <select id="event-preference">
+            <option value="balanced">Balanced</option>
+            <option value="avoid">Prefer quieter event dates</option>
+            <option value="attend">Favor public events</option>
+          </select>
+        </div>
+        <div id="recommendation-result" aria-live="polite"></div>
+      </section>
       <div id="main-content" aria-live="polite"></div>
     </section>
     <footer><span>Quiettrip · U.S. trip planner</span><div class="link-set">
@@ -7876,14 +7905,14 @@ window.QuiettripLocalSchools ??= {};
     {"title": "Upper Peninsula State Fair", "venue": "U.P. State Fairgrounds, Escanaba", "category": "Festival", "months": [8], "when": "Mid-August", "dates": [{"start": "2027-08-16", "end": "2027-08-22"}], "sources": [{"label": "Upper Peninsula State Fair", "url": "https://upstatefair.net/fair-info/"}, {"label": "Upper Peninsula Travel & Recreation Association", "url": "https://www.uptravel.com/listing/up-state-fairgrounds/4508/"}]}
   ],
   "vegas": [
-    {"title": "CES", "venue": "Las Vegas Convention Center and Strip venues", "category": "Convention", "months": [1], "when": "Early January", "dates": [{"start": "2027-01-06", "end": "2027-01-09"}, {"start": "2028-01-11", "end": "2028-01-14"}, {"start": "2029-01-09", "end": "2029-01-12"}], "sources": [{"label": "CES future dates", "url": "https://www.ces.tech/about-ces/about-ces/"}, {"label": "CES event schedule", "url": "https://www.ces.tech/plan-your-visit/dates-and-hours/"}]},
-    {"title": "Red Rock Rave junior volleyball qualifiers", "venue": "Las Vegas Convention Center and Mandalay Bay Convention Center", "category": "Sports", "months": [3, 4], "when": "Spring tournament weekends", "dates": [{"start": "2027-03-05", "end": "2027-03-07"}, {"start": "2027-04-16", "end": "2027-04-18"}, {"start": "2027-04-23", "end": "2027-04-25"}], "sources": [{"label": "SCVA tournament schedule", "url": "https://www.scvavolleyball.org/tournaments"}, {"label": "USA Volleyball calendar", "url": "https://usavolleyball.org/events/"}]},
-    {"title": "NAB Show", "venue": "Las Vegas Convention Center", "category": "Convention", "months": [4], "when": "April", "dates": [{"start": "2027-04-03", "end": "2027-04-07"}, {"start": "2028-04-23", "end": "2028-04-26"}, {"start": "2029-04-08", "end": "2029-04-11"}, {"start": "2030-04-07", "end": "2030-04-10"}], "sources": [{"label": "NAB Show future dates", "url": "https://www.nabshow.com/about-us/"}]},
-    {"title": "Google Cloud Next", "venue": "Mandalay Bay Convention Center", "category": "Convention", "months": [4], "when": "Recent Las Vegas editions have been in April", "dates": [{"start": "2027-04-13", "end": "2027-04-15"}], "sources": [{"label": "Google Cloud Next 2027", "url": "https://reg.googlecloudevents.com/flow/googlecloud/next27/vegas/page/faq"}, {"label": "2026 Las Vegas edition", "url": "https://cloud.google.com/blog/topics/google-cloud-next/registration-is-open-for-google-cloud-next"}]},
+    {"title": "CES", "venue": "Las Vegas Convention Center and Strip venues", "category": "Convention", "planningRole": "crowd-signal", "months": [1], "when": "Early January", "dates": [{"start": "2027-01-06", "end": "2027-01-09"}, {"start": "2028-01-11", "end": "2028-01-14"}, {"start": "2029-01-09", "end": "2029-01-12"}], "sources": [{"label": "CES future dates", "url": "https://www.ces.tech/about-ces/about-ces/"}, {"label": "CES event schedule", "url": "https://www.ces.tech/plan-your-visit/dates-and-hours/"}]},
+    {"title": "Red Rock Rave junior volleyball qualifiers", "venue": "Las Vegas Convention Center and Mandalay Bay Convention Center", "category": "Sports", "planningRole": "crowd-signal", "months": [3, 4], "when": "Spring tournament weekends", "dates": [{"start": "2027-03-05", "end": "2027-03-07"}, {"start": "2027-04-16", "end": "2027-04-18"}, {"start": "2027-04-23", "end": "2027-04-25"}], "sources": [{"label": "SCVA tournament schedule", "url": "https://www.scvavolleyball.org/tournaments"}, {"label": "USA Volleyball calendar", "url": "https://usavolleyball.org/events/"}]},
+    {"title": "NAB Show", "venue": "Las Vegas Convention Center", "category": "Convention", "planningRole": "crowd-signal", "months": [4], "when": "April", "dates": [{"start": "2027-04-03", "end": "2027-04-07"}, {"start": "2028-04-23", "end": "2028-04-26"}, {"start": "2029-04-08", "end": "2029-04-11"}, {"start": "2030-04-07", "end": "2030-04-10"}], "sources": [{"label": "NAB Show future dates", "url": "https://www.nabshow.com/about-us/"}]},
+    {"title": "Google Cloud Next", "venue": "Mandalay Bay Convention Center", "category": "Convention", "planningRole": "crowd-signal", "months": [4], "when": "Recent Las Vegas editions have been in April", "dates": [{"start": "2027-04-13", "end": "2027-04-15"}], "sources": [{"label": "Google Cloud Next 2027", "url": "https://reg.googlecloudevents.com/flow/googlecloud/next27/vegas/page/faq"}, {"label": "2026 Las Vegas edition", "url": "https://cloud.google.com/blog/topics/google-cloud-next/registration-is-open-for-google-cloud-next"}]},
     {"title": "EDC Las Vegas", "venue": "Las Vegas Motor Speedway", "category": "Music festival", "months": [5], "when": "May festival weekends", "dates": [{"start": "2027-05-14", "end": "2027-05-16"}, {"start": "2027-05-21", "end": "2027-05-23"}], "sources": [{"label": "EDC festival hours", "url": "https://lasvegas.edc.com/guide/hours-and-info/"}, {"label": "Insomniac announcement", "url": "https://press.insomniac.com/blog/insomniac-announces-12-days-of-edc-2027-dusk-till-dawn-in-las-vegas-may-13-24"}]},
-    {"title": "ICSC Las Vegas", "venue": "Las Vegas Convention Center", "category": "Convention", "months": [5], "when": "May", "dates": [{"start": "2027-05-24", "end": "2027-05-26"}], "sources": [{"label": "ICSC event organizer", "url": "https://www.icsc.com/attend-and-learn/events/details/las-vegas-2027"}, {"label": "2026 program", "url": "https://www.icsc.com/uploads/about/2026LV_PROPTECH_Event_Schedule.pdf"}]},
-    {"title": "DEF CON", "venue": "Las Vegas Convention Center", "category": "Convention", "months": [8], "when": "Early August", "dates": [{"start": "2027-08-05", "end": "2027-08-08"}], "sources": [{"label": "DEF CON organizer calendar", "url": "https://forum.defcon.org/calendar"}, {"label": "DEF CON 35 venue and dates", "url": "https://forum.defcon.org/node/253966"}]},
-    {"title": "SEMA Show", "venue": "Las Vegas Convention Center", "category": "Trade show", "months": [11], "when": "Early November", "dates": [{"start": "2027-11-02", "end": "2027-11-05"}], "sources": [{"label": "SEMA show dates", "url": "https://semashow.com/attendee"}, {"label": "2027 exhibitor dates", "url": "https://semashow.com/sites/default/files/2026-11/27_SS_Exhibitor_Display_Regs.pdf"}]},
+    {"title": "ICSC Las Vegas", "venue": "Las Vegas Convention Center", "category": "Convention", "planningRole": "crowd-signal", "months": [5], "when": "May", "dates": [{"start": "2027-05-24", "end": "2027-05-26"}], "sources": [{"label": "ICSC event organizer", "url": "https://www.icsc.com/attend-and-learn/events/details/las-vegas-2027"}, {"label": "2026 program", "url": "https://www.icsc.com/uploads/about/2026LV_PROPTECH_Event_Schedule.pdf"}]},
+    {"title": "DEF CON", "venue": "Las Vegas Convention Center", "category": "Convention", "planningRole": "crowd-signal", "months": [8], "when": "Early August", "dates": [{"start": "2027-08-05", "end": "2027-08-08"}], "sources": [{"label": "DEF CON organizer calendar", "url": "https://forum.defcon.org/calendar"}, {"label": "DEF CON 35 venue and dates", "url": "https://forum.defcon.org/node/253966"}]},
+    {"title": "SEMA Show", "venue": "Las Vegas Convention Center", "category": "Trade show", "planningRole": "crowd-signal", "months": [11], "when": "Early November", "dates": [{"start": "2027-11-02", "end": "2027-11-05"}], "sources": [{"label": "SEMA show dates", "url": "https://semashow.com/attendee"}, {"label": "2027 exhibitor dates", "url": "https://semashow.com/sites/default/files/2026-11/27_SS_Exhibitor_Display_Regs.pdf"}]},
     {"title": "Formula 1 Las Vegas Grand Prix", "venue": "Las Vegas Strip Circuit", "category": "Sports", "months": [11], "when": "November", "dates": [{"start": "2027-11-18", "end": "2027-11-20"}], "sources": [{"label": "Las Vegas race organizer", "url": "https://www.f1lasvegasgp.com/2027-deposits/"}, {"label": "Formula 1 calendar", "url": "https://www.formula1.com/en/racing/2027/las-vegas"}]},
     {"title": "Wrangler National Finals Rodeo", "venue": "Thomas & Mack Center", "category": "Sports", "months": [12], "when": "Early December", "dates": [{"start": "2026-12-03", "end": "2026-12-12"}], "sources": [{"label": "Official rodeo performance dates", "url": "https://www.nfrexperience.com/performance-times"}]},
     {"title": "O by Cirque du Soleil", "venue": "Bellagio O Theatre", "category": "Resident show", "months": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "when": "Usually Wednesday–Sunday, with scheduled dark dates", "weekdays": [0, 3, 4, 5, 6], "blackouts": [{"start": "2026-12-02", "end": "2026-12-13"}, {"start": "2027-02-14", "end": "2027-02-14"}, {"start": "2027-04-14", "end": "2027-04-18"}, {"start": "2027-06-23", "end": "2027-06-25"}, {"start": "2027-08-25", "end": "2027-08-29"}, {"start": "2027-10-31", "end": "2027-10-31"}, {"start": "2027-12-01", "end": "2027-12-08"}], "sources": [{"label": "Bellagio show schedule", "url": "https://bellagio.mgmresorts.com/en/entertainment/o-by-cirque-du-soleil.html"}, {"label": "Cirque du Soleil", "url": "https://www.cirquedusoleil.com/o"}]}
@@ -7940,11 +7969,12 @@ const empireRailGroups = [
 ];
 
 const state = { origins: ["ORD", "MDW"], dest: "vegas", view: "months", option: "all", nights: 3, travelers: 1, rooms: 1, sort: "calendar", date: "", groundAirport: "", showEvents: false };
+const recommendation = { open: false, preference: "balanced", winner: null };
 const live = { config: undefined, key: "", result: null, request: null, expiry: 0 };
 const el = Object.fromEntries([
   "origin", "origin-options", "origins", "destination", "destination-options", "result-title", "result-route",
   "mode-label", "main-content", "transport", "nights", "travelers", "rooms", "sort", "sort-field",
-  "sources-dialog", "source-content", "offline-download", "print-summary"
+  "sources-dialog", "source-content", "offline-download", "print-summary", "recommend-week", "recommendation", "recommendation-result"
 ].map(id => [id, document.getElementById(id)]));
 
 function html(value) {
@@ -8036,7 +8066,7 @@ function hasAnnouncedEdition(dates, day) {
   });
 }
 
-function recurringEventsFor(start, end) {
+function recurringEventsFor(start, end, includeUsual = true) {
   const matches = [];
   for (const event of recurringEvents[state.dest] ?? []) {
     const dates = event.dates ?? [];
@@ -8045,6 +8075,7 @@ function recurringEventsFor(start, end) {
       matches.push(...announced.map(date => ({ event, date })));
       continue;
     }
+    if (!includeUsual) continue;
     for (let day = start; day <= end; day = plusDays(day, 1)) {
       if (!event.months.includes(monthIndex(day) + 1)) continue;
       if (hasAnnouncedEdition(dates, day)) continue;
@@ -8182,8 +8213,7 @@ function lodgingAt(month, date) {
   return sum * state.rooms;
 }
 
-function history(month, date) {
-  const options = selectedOptions();
+function history(month, date, options = selectedOptions()) {
   const inboundMonth = date ? monthIndex(plusDays(date, state.nights)) : month;
   const estimates = options.map(option => ({ option, fare: priceItinerary(option, month, inboundMonth) }));
   const available = estimates.filter(item => item.fare !== null)
@@ -8193,6 +8223,110 @@ function history(month, date) {
   const lodging = lodgingAt(month, date);
   const total = state.option === "lodging" ? lodging : fare === null || lodging === null ? null : fare + lodging;
   return { month, option: best?.option, fare, lodging, crowd: crowdFor(month), total };
+}
+
+function tripCrowdEvidence(depart, breaks, monthlyCrowds) {
+  const penalties = { quiet: 0, shoulder: .5, peak: 1 };
+  const ranks = new Map();
+  let historicalPenalty = 0;
+  let breakDays = 0;
+  let unrankedDays = 0;
+  for (let offset = 0; offset <= state.nights; offset++) {
+    const date = plusDays(depart, offset);
+    const crowd = monthlyCrowds[monthIndex(date)];
+    if (crowd?.rank) ranks.set(crowd.rank, crowd);
+    else unrankedDays++;
+    historicalPenalty += penalties[crowd?.rank] ?? .5;
+    if (breaks.some(item => item.start <= date && date <= item.end)) breakDays++;
+  }
+  return { ranks: [...ranks.values()], unrankedDays, penalty: (.8 * historicalPenalty + .2 * breakDays) / (state.nights + 1) };
+}
+
+function eventPenalty(matches) {
+  const demand = matches.some(({ event }) => event.planningRole === "crowd-signal");
+  const publicEvent = matches.some(({ event }) => event.planningRole !== "crowd-signal");
+  if (recommendation.preference === "avoid") return Number(demand || publicEvent);
+  if (recommendation.preference === "attend") return publicEvent ? 0 : demand ? 1 : .75;
+  return .5 + .5 * Number(demand) - .25 * Number(publicEvent);
+}
+
+function bestTrip() {
+  const earliest = today();
+  const nearDate = state.view === "dates";
+  const start = nearDate && plusDays(state.date, -14) > earliest ? plusDays(state.date, -14) : earliest;
+  const end = nearDate ? plusDays(state.date, 14) : plusDays(start, 364);
+  const transport = selectedOptions();
+  const monthlyCrowds = months.map((_, index) => crowdFor(index));
+  const breaks = holidayEvents(start, plusDays(end, state.nights)).filter(item => item.kind !== "school-break");
+  const candidates = [];
+  for (let depart = start; depart <= end; depart = plusDays(depart, 1)) {
+    const checkout = plusDays(depart, state.nights);
+    const prices = history(monthIndex(depart), depart, transport);
+    const crowd = tripCrowdEvidence(depart, breaks, monthlyCrowds);
+    const events = recurringEventsFor(depart, plusDays(checkout, -1), false);
+    const evidence = Number(prices.fare !== null) + Number(prices.lodging !== null) + Number(crowd.ranks.length > 0);
+    candidates.push({ depart, checkout, prices, crowd, events, evidence });
+  }
+  if (!candidates.some(trip => trip.evidence > 0 || trip.events.length > 0)) return null;
+  const mostEvidence = Math.max(...candidates.map(trip => trip.evidence));
+  const shortlist = candidates.filter(trip => trip.evidence === mostEvidence);
+  const priceKeys = ["fare", "lodging"].filter(key => shortlist.every(trip => trip.prices[key] !== null));
+  for (const trip of shortlist) {
+    trip.cost = priceKeys.reduce((sum, key) => sum + trip.prices[key], 0);
+  }
+  const lowest = Math.min(...shortlist.map(trip => trip.cost));
+  // Keep small dollar differences from dominating when the historical price range is flat.
+  const costScale = Math.max(1, lowest * .2, ...shortlist.map(trip => trip.cost - lowest));
+  for (const trip of shortlist) {
+    trip.penalty = .5 * (trip.cost - lowest) / costScale + .3 * trip.crowd.penalty + .2 * eventPenalty(trip.events);
+  }
+  const best = Math.min(...shortlist.map(trip => trip.penalty));
+  const tied = shortlist.filter(trip => Math.abs(trip.penalty - best) < 1e-9);
+  const winner = tied[0];
+  return { winner, start, end, compared: candidates.length, ties: tied.length, lowest, priceKeys,
+    breaks: breaks.filter(item => item.start <= winner.checkout && winner.depart <= item.end) };
+}
+
+function recommendationView(result) {
+  if (!result) return '<p>There’s too little price, crowd, and event information to pick a week for this search.</p>';
+  const { winner, start, end, compared, ties, lowest, priceKeys, breaks } = result;
+  const { depart, checkout, prices, crowd, events } = winner;
+  const tripDates = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const fare = prices.fare === null ? "Fare history unavailable" : currency.format(prices.fare) + " · " + optionLabel(prices.option);
+  const lodging = prices.lodging === null ? "Lodging history unavailable" : currency.format(prices.lodging) + " for " + state.nights +
+    (state.nights === 1 ? " night" : " nights") + " in " + state.rooms + (state.rooms === 1 ? " room" : " rooms");
+  const crowdLabels = crowd.ranks.map(seasonPill).join(" ") || "Crowd history unavailable";
+  const crowdNote = crowd.ranks.length && crowd.unrankedDays ? ' <span class="missing">Some dates lack crowd history</span>' : "";
+  const breakNote = breaks.length ? ' <span class="missing">Calendar overlap with ' + html([...new Set(breaks.map(item => item.label))].join(", ")) + '.</span>' : "";
+  const allEvents = recurringEventsFor(depart, plusDays(checkout, -1));
+  const crowdEvents = events.filter(({ event }) => event.planningRole === "crowd-signal");
+  const eventNote = crowdEvents.length ? "A convention or participant event may increase demand." :
+    events.length ? "A public event overlaps the stay." : "The researched calendar has no announced events during the stay.";
+  const priceNote = priceKeys.length ?
+    (winner.cost - lowest < .005 ? "Lowest comparable historical " : currency.format(winner.cost - lowest) + " above the lowest comparable historical ") +
+      (priceKeys.length > 1 ? "fare and lodging total." : priceKeys[0] === "fare" ? "fare." : "lodging estimate.") : "";
+  const scope = "Compared " + compared + " departure dates from " + prettyDate(start) + " to " + prettyDate(end) + ".";
+  const tieNote = ties > 1 ? " " + ties + " start dates shared the best score. This is the earliest." : "";
+  const fareLabel = prices.option?.kind === "Flight" ? "Airfare" : prices.option?.kind === "Train" ? "Train fare" : "Transport";
+  return '<h3>Week starting ' + html(prettyDate(depart)) + '</h3><p><strong>' + html(tripDates.formatRange(new Date(depart), new Date(checkout))) +
+    '</strong></p><p class="summary-note">' + html(scope) + '</p><dl class="recommend-factors">' +
+    (state.option === "lodging" ? "" : '<dt>' + fareLabel + '</dt><dd>' + html(fare) + '</dd>') +
+    '<dt>Lodging</dt><dd>' + html(lodging) + '</dd><dt>Crowds</dt><dd>' + crowdLabels + breakNote + crowdNote +
+    '</dd><dt>Events</dt><dd>' + html(eventNote) + eventList(allEvents) + '</dd></dl>' +
+    '<p class="summary-note">' + html((priceNote + tieNote).trim()) + '</p>' +
+    '<details><summary>How this week was picked</summary><p class="summary-note">Trip costs count for 50%, crowds and calendar breaks for 30%, and events for 20%. ' +
+    'The ranking prioritizes dates with the most available price and crowd history. It compares historical fares and lodging estimates. ' +
+    'Announced events from arrival through the last night affect the score. Balanced gives public events a small boost and treats trade shows and participant events as possible demand spikes.</p></details>' +
+    '<button type="button" class="text-button" id="use-recommended-dates">Use these dates</button>';
+}
+
+function updateRecommendation() {
+  el["recommend-week"].setAttribute("aria-expanded", String(recommendation.open));
+  el.recommendation.hidden = !recommendation.open;
+  if (!recommendation.open) return;
+  const result = bestTrip();
+  recommendation.winner = result?.winner ?? null;
+  el["recommendation-result"].innerHTML = recommendationView(result);
 }
 
 function displayPrice(value, label = "Price history unavailable") {
@@ -8613,6 +8747,7 @@ function update() {
   document.querySelectorAll("[data-view]").forEach(node => node.setAttribute("aria-pressed", String(node.dataset.view === state.view)));
   el["sort-field"].hidden = state.view === "dates";
   if (state.view === "months") resetLive();
+  updateRecommendation();
   el["main-content"].innerHTML = state.view === "months" ? monthTable() : datedView();
 }
 
@@ -8759,6 +8894,17 @@ document.addEventListener("click", event => {
   }
   if (button.id === "open-sources" || button.id === "footer-sources") showSources();
   if (button.id === "check-live") checkLivePrices();
+  if (button.id === "recommend-week") {
+    recommendation.open = !recommendation.open;
+    updateRecommendation();
+  }
+  if (button.id === "use-recommended-dates" && recommendation.winner) {
+    state.date = recommendation.winner.depart;
+    state.view = "dates";
+    recommendation.open = false;
+    update();
+    document.getElementById("depart-date").focus();
+  }
   if (button.id === "download-csv") downloadResults();
   if (button.id === "save-pdf") window.print();
 });
@@ -8767,6 +8913,11 @@ document.addEventListener("change", event => {
   const { id, value } = event.target;
   if (id === "transport") state.option = value;
   else if (id === "sort") state.sort = value;
+  else if (id === "event-preference") {
+    recommendation.preference = value;
+    updateRecommendation();
+    return;
+  }
   else if (id === "show-events") state.showEvents = event.target.checked;
   else if (id === "nights" || id === "rooms" || id === "travelers") state[id] = Number(value);
   else if (id === "depart-date") {
